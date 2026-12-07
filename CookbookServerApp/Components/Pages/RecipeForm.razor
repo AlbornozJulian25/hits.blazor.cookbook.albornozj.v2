@@ -1,0 +1,91 @@
+﻿@page "/recipes/add"
+@page "/recipes/{Id:int}"
+@rendermode InteractiveServer
+@inject IDataService data
+@inject NavigationManager navigate
+
+<PageTitle>Рецепт</PageTitle>
+
+<h3>@(Id == 0 ? "Новый рецепт" : "Изменить рецепт")</h3>
+
+<EditForm Model="recipe" OnValidSubmit="ValidSubmit" FormName="RecipeForm">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group m-2">
+        <label>Название рецепта</label>
+        <InputText @bind-Value="recipe.Title" class="form-control" />
+        <ValidationMessage For="() => recipe.Title" />
+    </div>
+
+    <div class="form-group m-2">
+        <label>Категория меню</label>
+        <InputSelect @bind-Value="recipe.Category" class="form-select">
+            <option value="Завтрак">Завтрак</option>
+            <option value="Обед">Обед</option>
+            <option value="Ужин">Ужин</option>
+        </InputSelect>
+    </div>
+
+    <div class="form-group m-2">
+        <label>Описание и шаги приготовления</label>
+        <InputTextArea @bind-Value="recipe.Description" class="form-control" rows="4" />
+        <ValidationMessage For="() => recipe.Description" />
+    </div>
+
+    <div class="form-group m-2">
+        <label>Ингредиенты:</label>
+        @foreach (var ing in recipe.Ingredients)
+        {
+            <div class="row mb-2">
+                <div class="col-md-5">
+                    <InputText @bind-Value="ing.Name" class="form-control" placeholder="Название (например: Яйца)" />
+                </div>
+                <div class="col-md-5">
+                    <InputText @bind-Value="ing.Quantity" class="form-control" placeholder="Количество (например: 2 шт.)" />
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-danger btn-sm" @onclick="() => RemoveIngredient(ing)">Удалить</button>
+                </div>
+            </div>
+        }
+        <button type="button" class="btn btn-secondary btn-sm mt-1" @onclick="AddIngredient">+ Добавить ингредиенты</button>
+    </div>
+
+    <div class="btn-group m-2">
+        <button class="btn btn-primary" type="submit">Сохранить</button>
+        <a class="btn btn-secondary" href="/">Отмена</a>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    Recipe recipe = new Recipe { Category = "Обед" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id != 0)
+        {
+            recipe = await data.GetRecipeAsync(Id);
+        }
+    }
+
+    void AddIngredient()
+    {
+        recipe.Ingredients.Add(new Ingredient());
+    }
+
+    void RemoveIngredient(Ingredient ing)
+    {
+        recipe.Ingredients.Remove(ing);
+    }
+
+    async Task ValidSubmit()
+    {
+        await data.SaveRecipeAsync(recipe);
+        navigate.NavigateTo("/");
+    }
+}
+

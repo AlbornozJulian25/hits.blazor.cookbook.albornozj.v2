@@ -1,0 +1,110 @@
+﻿@page "/"
+@page "/recipes"
+@rendermode InteractiveServer
+@inject IDataService data
+@inject NavigationManager navigate
+
+<PageTitle>Кулинарная книга</PageTitle>
+
+<h1>Кулинарная книга</h1>
+
+<div class="container">
+    <div class="row mb-3">
+        <div class="col-md-5 mb-2">
+            <input type="text" class="form-control" placeholder="Поиск по ингредиенты (например: Рис)..."
+                   @bind="searchIngredient" @bind:event="oninput" />
+        </div>
+        <div class="col-md-4 mb-2">
+            <select class="form-select" @bind="selectedCategory">
+                <option value="">Все меню (Завтрак, Обед, Ужин)</option>
+                <option value="Завтрак">Завтрак</option>
+                <option value="Обед">Обед</option>
+                <option value="Ужин">Ужин</option>
+            </select>
+        </div>
+        <div class="col-md-3 mb-2 text-end">
+            <button class="btn btn-primary" @onclick="AddRecipe">Новый рецепт</button>
+        </div>
+    </div>
+
+    @if (recipes == null)
+    {
+        <p>Загрузка...</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var item in FilteredRecipes)
+            {
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between">
+                            <strong>@item.Title</strong>
+                            <span class="badge bg-secondary">@item.Category</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">@item.Description</p>
+                            <h6>Ингредиенты:</h6>
+                            <ul>
+                                @foreach (var ing in item.Ingredients)
+                                {
+                                    <li>@ing.Name — @ing.Quantity</li>
+                                }
+                            </ul>
+                        </div>
+                        <div class="card-footer">
+                            <a class="btn btn-primary btn-sm" href="recipes/@item.Id">Изменить</a>
+                            <button class="btn btn-danger btn-sm" @onclick="async () => await DeleteRecipe(item.Id)">Удалить</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    List<Recipe>? recipes;
+    string searchIngredient = "";
+    string selectedCategory = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        recipes = await data.GetRecipesAsync();
+    }
+
+    IEnumerable<Recipe> FilteredRecipes
+    {
+        get
+        {
+            if (recipes == null) return new List<Recipe>();
+
+            var result = recipes.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(searchIngredient))
+            {
+                result = result.Where(r => r.Ingredients.Any(i =>
+                    i.Name != null && i.Name.Contains(searchIngredient, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(selectedCategory))
+            {
+                result = result.Where(r => r.Category == selectedCategory);
+            }
+
+            return result;
+        }
+    }
+
+    void AddRecipe()
+    {
+        navigate.NavigateTo("recipes/add");
+    }
+
+    async Task DeleteRecipe(int id)
+    {
+        await data.DeleteRecipeAsync(id);
+        recipes = await data.GetRecipesAsync();
+    }
+}
+
